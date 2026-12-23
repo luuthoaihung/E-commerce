@@ -1,34 +1,36 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
-  
-  // Lấy token từ localStorage (đảm bảo không bị xuống dòng)
-  const token = localStorage.getItem('token'); 
+  const platformId = inject(PLATFORM_ID);
+  const isBrowser = isPlatformBrowser(platformId);
 
-  let clonedReq = req;
-  if (token) {
-    clonedReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-  }
+  const rawToken = isBrowser ? localStorage.getItem('token') : null;
+  const token = rawToken && rawToken !== 'undefined' && rawToken !== 'null'
+    ? rawToken.trim()
+    : null;
+
+  const clonedReq = token
+    ? req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+    : req;
 
   return next(clonedReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Nếu Backend trả về lỗi 401 (Unauthorized) hoặc 403
-      if (error.status === 401) {
+      if (error.status === 401 && isBrowser) {
         console.warn('Token đã hết hạn hoặc không hợp lệ. Đang chuyển về trang đăng nhập...');
-        
-        // 1. Xóa token hỏng khỏi bộ nhớ
         localStorage.removeItem('token');
-        
-        // 2. Tự động đá văng về trang login
-        router.navigate(['/login']);
+
+        if (!router.url.startsWith('/login')) {
+          router.navigate(['/login']);
+        }
       }
       return throwError(() => error);
     })

@@ -7,18 +7,24 @@ import { tap } from 'rxjs/operators';
   providedIn: 'root' // Tự động đăng ký vào root, không cần khai báo trong providers
 })
 export class AuthService {
-  private baseUrl = 'http://localhost:8081'; // URL backend của bạn
+  private baseUrl = 'http://localhost:8081'; // URL backend 
 
   constructor(private http: HttpClient) {}
 
   // Hàm đăng nhập
   login(credentials: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/auth/login`, credentials).pipe(
+    return this.http.post<any>(`${this.baseUrl}/auth/login`, credentials).pipe(
       tap((response: any) => {
-        // Lưu token ngay khi nhận được response
-        const token = response.token || response.accessToken || response.result;
+        const token =
+          response?.result?.token ||
+          response?.token ||
+          response?.accessToken ||
+          (typeof response?.result === 'string' ? response.result : null);
+
         if (token) {
           localStorage.setItem('token', token);
+        } else {
+          localStorage.removeItem('token');
         }
       })
     );
@@ -36,6 +42,10 @@ export class AuthService {
 
   // Lấy token hiện tại
   getToken(): string | null {
-    return localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    if (!token || token === '[object Object]' || token.startsWith('{')) {
+      return null;
+    }
+    return token;
   }
 }

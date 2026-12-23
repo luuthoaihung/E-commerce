@@ -2,4 +2,5 @@ ADMIN
 tk: admin
 mk: admin123
 USER
+tk:khachhang
 MK: khachhang123

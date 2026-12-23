@@ -179,3 +179,24 @@ input:focus, select:focus {
   background-color: #93c5fd;
   cursor: not-allowed;
 }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.form-row .form-group {
+  min-width: 0;
+}
+
+.form-row input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,226 @@
+<div class="account-page">
+  <div class="page-header">
+    <h2>Quản lý tài khoản</h2>
+    <div class="tab-bar">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab === 'profile'"
+        (click)="switchTab('profile')"
+      >
+        Thông tin tài khoản
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab === 'password'"
+        (click)="switchTab('password')"
+      >
+        Đổi mật khẩu
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-success" *ngIf="successMsg">{{ successMsg }}</div>
+  <div class="alert alert-error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <div class="loading-box" *ngIf="loading">Đang tải thông tin tài khoản...</div>
+
+  <!-- Tab 1: Thông tin tài khoản -->
+  <div class="account-card" *ngIf="!loading && activeTab === 'profile'">
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+      <div class="avatar-row">
+        <div class="avatar-circle">
+          <img *ngIf="avatarPreview" [src]="avatarPreview" alt="Avatar" />
+          <span *ngIf="!avatarPreview">
+            {{ (profile?.fullName || profile?.username || 'U').slice(0, 1).toUpperCase() }}
+          </span>
+        </div>
+
+        <div class="avatar-actions">
+          <label class="btn-outline">
+            Đổi ảnh đại diện
+            <input type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" />
+          </label>
+          <small *ngIf="selectedAvatar">{{ selectedAvatar.name }}</small>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="username">Tên đăng nhập</label>
+          <input id="username" type="text" formControlName="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="role">Vai trò</label>
+          <input id="role" type="text" formControlName="role" />
+        </div>
+
+        <div class="form-group">
+          <label for="fullName">Họ và tên *</label>
+          <input id="fullName" type="text" formControlName="fullName" placeholder="Nhập họ và tên" />
+          <small
+            class="hint"
+            *ngIf="profileForm.get('fullName')?.touched && profileForm.get('fullName')?.invalid"
+          >
+            Họ và tên tối thiểu 2 ký tự.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" type="email" formControlName="email" placeholder="name@example.com" />
+          <small
+            class="hint"
+            *ngIf="profileForm.get('email')?.touched && profileForm.get('email')?.errors?.['email']"
+          >
+            Email không đúng định dạng.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Số điện thoại</label>
+          <input id="phone" type="text" formControlName="phone" placeholder="09xxxxxxxx" />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="address">Địa chỉ</label>
+          <input id="address" type="text" formControlName="address" placeholder="Nhập địa chỉ" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="savingProfile || profileForm.invalid"
+        >
+          {{ savingProfile ? 'Đang lưu...' : 'Lưu thay đổi' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tab 2: Đổi mật khẩu -->
+  <div class="account-card" *ngIf="!loading && activeTab === 'password'">
+    <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()">
+      <div class="form-stack">
+        <div class="form-group">
+          <label for="currentPassword">Mật khẩu hiện tại *</label>
+          <div class="password-input-wrapper">
+            <input
+              id="currentPassword"
+              [type]="showPasswords.current ? 'text' : 'password'"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="togglePasswordVisibility('current')"
+              [attr.aria-label]="showPasswords.current ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'"
+              [attr.title]="showPasswords.current ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+            >
+              <svg *ngIf="!showPasswords.current" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg *ngIf="showPasswords.current" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.46" />
+                <path d="M1 1l22 22" />
+              </svg>
+            </button>
+          </div>
+          <small
+            class="hint"
+            *ngIf="passwordForm.get('currentPassword')?.touched && passwordForm.get('currentPassword')?.errors?.['required']"
+          >
+            Vui lòng nhập mật khẩu hiện tại.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="newPassword">Mật khẩu mới *</label>
+          <div class="password-input-wrapper">
+            <input
+              id="newPassword"
+              [type]="showPasswords.newPassword ? 'text' : 'password'"
+              formControlName="newPassword"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="togglePasswordVisibility('newPassword')"
+              [attr.aria-label]="showPasswords.newPassword ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'"
+              [attr.title]="showPasswords.newPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+            >
+              <svg *ngIf="!showPasswords.newPassword" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg *ngIf="showPasswords.newPassword" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.46" />
+                <path d="M1 1l22 22" />
+              </svg>
+            </button>
+          </div>
+          <small
+            class="hint"
+            *ngIf="passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.errors?.['minlength']"
+          >
+            Mật khẩu mới tối thiểu 6 ký tự.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Xác nhận mật khẩu mới *</label>
+          <div class="password-input-wrapper">
+            <input
+              id="confirmPassword"
+              [type]="showPasswords.confirm ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="togglePasswordVisibility('confirm')"
+              [attr.aria-label]="showPasswords.confirm ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'"
+              [attr.title]="showPasswords.confirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+            >
+              <svg *ngIf="!showPasswords.confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg *ngIf="showPasswords.confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.46" />
+                <path d="M1 1l22 22" />
+              </svg>
+            </button>
+          </div>
+          <small
+            class="hint"
+            *ngIf="passwordForm.get('confirmPassword')?.touched && passwordForm.errors?.['passwordMismatch']"
+          >
+            Mật khẩu xác nhận không khớp.
+          </small>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="savingPassword || passwordForm.invalid"
+        >
+          {{ savingPassword ? 'Đang cập nhật...' : 'Đổi mật khẩu' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

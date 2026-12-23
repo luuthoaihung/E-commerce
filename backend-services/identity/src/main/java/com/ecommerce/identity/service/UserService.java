@@ -54,6 +54,9 @@ public class UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .email(request.getEmail())
                 .fullName(request.getFullName())
+                .phone(request.getPhone())
+                .address(request.getAddress())
+                .avatarUrl(request.getAvatarUrl())
                 .roles(Set.of(userRole))
                 .build();
 
@@ -74,6 +77,7 @@ public class UserService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         return mapToUserResponse(user);
     }
+
     @SuppressWarnings("null")
     private UserResponse mapToUserResponse(User user) {
         UserResponse response = new UserResponse();
@@ -81,7 +85,11 @@ public class UserService {
         response.setUsername(user.getUsername());
         response.setEmail(user.getEmail());
         response.setFullName(user.getFullName());
-        
+        response.setPhone(user.getPhone());
+        response.setAddress(user.getAddress());
+        response.setAvatarUrl(user.getAvatarUrl());
+        response.setCreatedAt(user.getCreatedAt());
+
         if (user.getRoles() != null) {
             response.setRoles(user.getRoles().stream()
                     .map(Role::getName)
@@ -102,27 +110,31 @@ public class UserService {
 
         return userMapper.toProfileResponse(user);
     }
+    @Transactional
     public ProfileResponse updateProfile(ProfileRequest request) {
-        // 1. Lấy user đang đăng nhập từ SecurityContext
-        System.out.println("DEBUG EMAIL: " + (request != null ? request.getEmail() : "REQUEST IS NULL"));
-        System.out.println("DEBUG FULLNAME: " + (request != null ? request.getFullName() : "REQUEST IS NULL"));
-
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        // 2. Gán trực tiếp dữ liệu từ request sang entity (Kiểm soát tuyệt đối không sợ null)
-        if (request.getEmail() != null) {
-            user.setEmail(request.getEmail());
-        }
-        if (request.getFullName() != null) {
-            user.setFullName(request.getFullName());
+        if (request != null) {
+            if (request.getEmail() != null) {
+                user.setEmail(request.getEmail().trim());
+            }
+            if (request.getFullName() != null) {
+                user.setFullName(request.getFullName().trim());
+            }
+            if (request.getPhone() != null) {
+                user.setPhone(request.getPhone().trim());
+            }
+            if (request.getAddress() != null) {
+                user.setAddress(request.getAddress().trim());
+            }
+            if (request.getAvatarUrl() != null) {
+                user.setAvatarUrl(request.getAvatarUrl().trim());
+            }
         }
 
-        // 3. Lưu xuống database
         userRepository.save(user);
-
-        // 4. Trả về Response DTO bằng mapper thông thường (toProfileResponse)
         return userMapper.toProfileResponse(user);
     }
 

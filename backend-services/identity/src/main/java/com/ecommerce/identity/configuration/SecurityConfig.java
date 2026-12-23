@@ -32,12 +32,12 @@ public class SecurityConfig {
 
     // Danh sách các API công khai không cần Token
     private final String[] PUBLIC_ENDPOINTS = {
-            "/api/auth/login",
-            "/api/auth/register",
-            "/api/auth/introspect",
-            "/api/auth/logout",
-            "/api/auth/forgot-password",
-            "/api/auth/reset-password",
+            "/auth/login",
+            "/auth/register",
+            "/auth/introspect",
+            "/auth/logout",
+            "/auth/forgot-password",
+            "/auth/reset-password",
             
             
     };
