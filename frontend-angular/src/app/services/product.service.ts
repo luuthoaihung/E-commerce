@@ -3,44 +3,54 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Product } from '../models/product.model';
 
+export interface ProductCreatePayload {
+  name: string;
+  price: number;
+  stock?: number;
+  quantity?: number;
+  categoryId: string | number;
+  description?: string;
+  imageUrl?: string;
+}
+
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ProductService {
-  private apiUrl = 'http://localhost:8081/products';
+  private readonly apiUrl = 'http://localhost:8081/products';
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
-  // Lấy danh sách sản phẩm (Khớp với GET /products/list)
   getProducts(name?: string, min?: number, max?: number): Observable<any> {
     let params = new HttpParams();
-    if (name) params = params.set('name', name);
-    if (min) params = params.set('min', min);
-    if (max) params = params.set('max', max);
+    if (name?.trim()) params = params.set('name', name.trim());
+    if (min !== undefined && min !== null) params = params.set('min', String(min));
+    if (max !== undefined && max !== null) params = params.set('max', String(max));
 
     return this.http.get<any>(`${this.apiUrl}/list`, { params });
   }
 
-  // Lấy thông tin chi tiết 1 sản phẩm (Khớp với GET /products/info/{id})
   getProductById(id: string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/info/${id}`);
   }
 
-  // Tạo mới sản phẩm (Khớp với POST /products/add)
- addProduct(productData: any): Observable<any> {
-  // Nếu dùng FormData, Angular HttpClient sẽ tự động nhận diện Content-Type là multipart/form-data
-  return this.http.post(`${this.apiUrl}/products/add`, productData);
-}
+  // Dùng khi backend @PostMapping("/add") nhận @RequestBody JSON
+  addProduct(productData: ProductCreatePayload | Record<string, unknown>): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/add`, productData);
+  }
 
-  // Cập nhật sản phẩm (Khớp với PUT /products/edit/{id})
-  updateProduct(id: string, product: Product): Observable<any> {
+  // Dùng nếu backend có endpoint upload ảnh riêng trả về URL
+  uploadProductImage(file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<any>('http://localhost:8081/files/upload', formData);
+  }
+
+  updateProduct(id: string, product: Partial<Product>): Observable<any> {
     return this.http.put<any>(`${this.apiUrl}/edit/${id}`, product);
   }
 
-  // Xóa mềm sản phẩm (Khớp với DELETE /products/delete/{id})
   deleteProduct(id: string): Observable<any> {
     return this.http.delete<any>(`${this.apiUrl}/delete/${id}`);
   }
-
-  
 }

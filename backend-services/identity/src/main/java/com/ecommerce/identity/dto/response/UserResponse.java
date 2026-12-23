@@ -1,9 +1,14 @@
 package com.ecommerce.identity.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
+import java.time.LocalDateTime;
 import java.util.Set;
+
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -15,5 +20,9 @@ public class UserResponse {
     String username;
     String email;
     String fullName;
-    Set<String> roles; // Trả về thông tin các quyền của User nhưng KHÔNG kèm mật khẩu
+    String phone;
+    String address;
+    String avatarUrl;
+    Set<String> roles;
+    LocalDateTime createdAt;
 }

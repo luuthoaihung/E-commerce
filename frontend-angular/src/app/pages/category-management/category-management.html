@@ -1,0 +1,55 @@
+<div class="page-wrap">
+  <div class="page-header">
+    <h2>Quản lý Danh mục</h2>
+    <button class="btn-primary" type="button" (click)="openCreate()">+ Thêm danh mục</button>
+  </div>
+
+  <p class="error-text" *ngIf="errorMsg">{{ errorMsg }}</p>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>TÊN DANH MỤC</th>
+          <th>MÔ TẢ</th>
+          <th style="width: 180px;">HÀNH ĐỘNG</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="loading">
+          <td colspan="4" class="empty-cell">Đang tải danh mục...</td>
+        </tr>
+        <tr *ngIf="!loading && categories.length === 0">
+          <td colspan="4" class="empty-cell">Không có danh mục nào trong hệ thống.</td>
+        </tr>
+        <tr *ngFor="let item of categories">
+          <td>{{ item.name }}</td>
+          <td>{{ item.description || '-' }}</td>
+          <td class="actions">
+            <button class="btn-edit" type="button" (click)="openEdit(item)">Sửa</button>
+            <button class="btn-delete" type="button" (click)="remove(item)">Xóa</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <h3>{{ editingId !== null ? 'Cập nhật danh mục' : 'Thêm danh mục mới' }}</h3>
+
+    <label>Tên danh mục *</label>
+    <input type="text" [(ngModel)]="form.name" placeholder="Ví dụ: Điện thoại" />
+
+    <label>Mô tả</label>
+    <textarea rows="3" [(ngModel)]="form.description" placeholder="Mô tả ngắn..."></textarea>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" type="button" (click)="closeModal()">Hủy</button>
+      <button class="btn-primary" type="button" [disabled]="submitting || !form.name.trim()" (click)="save()">
+        {{ submitting ? 'Đang lưu...' : 'Lưu' }}
+      </button>
+    </div>
+  </div>
+</div>

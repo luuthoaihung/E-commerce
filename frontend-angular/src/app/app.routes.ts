@@ -4,7 +4,8 @@ import { ProductManagement } from './pages/product-management/product-management
 import { ProductForm } from './pages/product-form/product-form';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { authGuard } from './guards/auth.guard';
-
+import { CategoryManagementComponent } from './pages/category-management/category-management';
+import { AccountManagementComponent } from './pages/account-management/account-management';
 export const routes: Routes = [
   { path: 'login', component: Login },
 
@@ -17,8 +18,11 @@ export const routes: Routes = [
       { path: 'products', component: ProductManagement },
       { path: 'products/add', component: ProductForm },
       { path: 'products/edit/:id', component: ProductForm },
-      { path: '', redirectTo: 'products', pathMatch: 'full' }
-    ]
+      { path: '', redirectTo: 'products', pathMatch: 'full' },
+      { path: 'categories', component: CategoryManagementComponent },
+      { path: 'account', component: AccountManagementComponent, data: { tab: 'profile' } },
+      { path: 'change-password', component: AccountManagementComponent, data: { tab: 'password' } },
+    ],
   },
 
   // Dự phòng chuyển hướng về sản phẩm nếu gõ sai URL

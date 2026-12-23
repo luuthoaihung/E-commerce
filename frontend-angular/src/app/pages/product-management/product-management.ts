@@ -1,72 +1,123 @@
-import { Component, OnInit, ChangeDetectorRef, Inject, PLATFORM_ID } from '@angular/core'; // Thêm ChangeDetectorRef
+import {
+  ChangeDetectorRef,
+  Component,
+  Inject,
+  OnDestroy,
+  OnInit,
+  PLATFORM_ID,
+} from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { finalize, Subject, takeUntil } from 'rxjs';
 import { ProductService } from '../../services/product.service';
 import { Product } from '../../models/product.model';
-import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-product-management',
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './product-management.html',
-  styleUrl: './product-management.css'
+  styleUrl: './product-management.css',
 })
-export class ProductManagement implements OnInit {
+export class ProductManagement implements OnInit, OnDestroy {
   products: Product[] = [];
   isLoading = false;
   errorMessage = '';
 
+  private readonly isBrowser: boolean;
+  private readonly destroy$ = new Subject<void>();
+
   constructor(
-    private productService: ProductService,
-    public router: Router,
-    private cdr: ChangeDetectorRef,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+    private readonly productService: ProductService,
+    public readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
+    @Inject(PLATFORM_ID) platformId: object
+  ) {
+    this.isBrowser = isPlatformBrowser(platformId);
+  }
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
+    if (this.isBrowser) {
       this.loadProducts();
     }
   }
 
-  loadProducts(): void {
-    this.isLoading = true;
-    this.productService.getProducts().subscribe({
-      next: (res: any) => {
-        console.log('Dữ liệu API trả về:', res);
-        
-        // Lấy mảng sản phẩm từ content của phân trang
-        this.products = res.result?.content || []; 
-        
-        this.isLoading = false;       // Tắt trạng thái đang tải
-        this.cdr.detectChanges();     // <--- 2. Ép Angular cập nhật giao diện ngay lập tức
-      },
-      error: (err) => {
-        console.error('Lỗi tải danh sách sản phẩm:', err);
-        this.isLoading = false;
-        this.cdr.detectChanges();     // <--- 3. Ép cập nhật nếu có lỗi xảy ra
-      }
-    });
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  editProduct(id: any) {
-    this.router.navigate([`/products/edit`, id]);
+  private extractProducts(res: unknown): Product[] {
+    const root = res as { result?: unknown; content?: unknown } | null;
+    const payload = root?.result ?? root;
+
+    if (Array.isArray(payload)) {
+      return payload as Product[];
+    }
+
+    if (payload && typeof payload === 'object') {
+      const page = payload as { content?: unknown; items?: unknown; data?: unknown };
+      const list = page.content ?? page.items ?? page.data;
+      if (Array.isArray(list)) {
+        return list as Product[];
+      }
+    }
+
+    return [];
+  }
+
+  loadProducts(): void {
+    if (!this.isBrowser) return;
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
+
+    this.productService
+      .getProducts()
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.products = this.extractProducts(res);
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.products = [];
+          this.errorMessage =
+            err?.status === 401
+              ? 'Phiên đăng nhập hết hạn hoặc không hợp lệ.'
+              : 'Không tải được danh sách sản phẩm.';
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  editProduct(id: string | number | undefined): void {
+    if (!id) return;
+    this.router.navigate(['/products/edit', id]);
   }
 
   deleteProduct(id: string | undefined): void {
-    if (!id) return;
-    if (confirm('Bạn có chắc chắn muốn xóa sản phẩm này không?')) {
-      this.productService.deleteProduct(id).subscribe({
+    if (!this.isBrowser || !id) return;
+    if (!confirm('Bạn có chắc chắn muốn xóa sản phẩm này không?')) return;
+
+    this.productService
+      .deleteProduct(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
         next: () => {
           alert('Xóa mềm sản phẩm thành công!');
           this.loadProducts();
         },
-        error: (err) => {
+        error: () => {
           alert('Lỗi khi xóa sản phẩm!');
-          console.error(err);
-        }
+        },
       });
-    }
   }
 }
