@@ -37,10 +37,16 @@
           </span>
         </div>
 
-        <div class="avatar-actions">
-          <label class="btn-outline">
+        <div class="avatar-actions" *ngIf="isEditing">
+          <label class="btn-outline" [class.disabled]="savingProfile">
             Đổi ảnh đại diện
-            <input type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" />
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              [disabled]="savingProfile"
+              (change)="onAvatarSelected($event)"
+            />
           </label>
           <small *ngIf="selectedAvatar">{{ selectedAvatar.name }}</small>
         </div>
@@ -92,12 +98,31 @@
 
       <div class="form-actions">
         <button
-          type="submit"
+          *ngIf="!isEditing"
+          type="button"
           class="btn-primary"
-          [disabled]="savingProfile || profileForm.invalid"
+          (click)="startEdit()"
         >
-          {{ savingProfile ? 'Đang lưu...' : 'Lưu thay đổi' }}
+          Sửa
         </button>
+
+        <ng-container *ngIf="isEditing">
+          <button
+            type="button"
+            class="btn-outline"
+            [disabled]="savingProfile"
+            (click)="cancelEdit()"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="savingProfile || profileForm.invalid"
+          >
+            {{ savingProfile ? 'Đang lưu...' : 'Lưu thay đổi' }}
+          </button>
+        </ng-container>
       </div>
     </form>
   </div>

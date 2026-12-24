@@ -1,0 +1,132 @@
+.cart-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cart-page h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #0f172a;
+}
+
+.cart-list {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.cart-row {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto auto;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.thumb-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.info .name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.info .price {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qty-controls button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.qty-controls button:hover {
+  background: #f8fafc;
+}
+
+.line-total {
+  font-weight: 600;
+  color: #15803d;
+  white-space: nowrap;
+}
+
+.btn-remove,
+.btn-clear {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.btn-remove:hover,
+.btn-clear:hover {
+  background: #fee2e2;
+}
+
+.cart-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  font-size: 15px;
+}
+
+.empty {
+  background: #fff;
+  padding: 28px;
+  border-radius: 12px;
+  text-align: center;
+  color: #475569;
+}
+
+.empty a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .cart-row {
+    grid-template-columns: 56px 1fr;
+  }
+
+  .qty-controls,
+  .line-total,
+  .btn-remove {
+    justify-self: start;
+  }
+}

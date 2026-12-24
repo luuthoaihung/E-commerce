@@ -1,0 +1,88 @@
+<div class="shop-shell">
+  <header class="shop-header">
+    <div class="shop-container header-inner">
+      <a routerLink="/" class="brand">E-Commerce</a>
+
+      <form class="search-box" (ngSubmit)="onSearch()">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          name="q"
+          placeholder="Tìm sản phẩm..."
+        />
+        <button type="submit">Tìm</button>
+      </form>
+
+      <nav class="shop-nav">
+        <a routerLink="/" class="nav-link">Sản phẩm</a>
+        <a routerLink="/cart" class="nav-link cart-link">
+          Giỏ hàng
+          <span class="cart-badge" *ngIf="cartCount > 0">{{ cartCount }}</span>
+        </a>
+
+        <div class="account-dropdown" *ngIf="isLoggedIn; else guestActions">
+          <button
+            type="button"
+            class="avatar-trigger"
+            (click)="toggleMenu($event)"
+            [attr.aria-expanded]="menuOpen"
+            title="Tài khoản"
+          >
+            <img *ngIf="avatarUrl" [src]="avatarUrl" alt="Avatar" />
+            <span *ngIf="!avatarUrl" class="avatar-fallback">👤</span>
+          </button>
+
+          <div class="profile-popover" *ngIf="menuOpen" role="menu">
+            <div class="profile-header">
+              <div class="profile-name">{{ userName || 'Khách hàng' }}</div>
+              <div class="profile-email">{{ userEmail || 'Chưa cập nhật email' }}</div>
+            </div>
+
+            <a
+              *ngIf="isAdmin"
+              routerLink="/admin/products"
+              class="popover-item"
+              role="menuitem"
+              (click)="closeMenu()"
+            >
+              <span class="item-icon">🛠️</span>
+              <span>Trang quản trị</span>
+            </a>
+
+            <a
+              routerLink="/account"
+              class="popover-item"
+              role="menuitem"
+              (click)="closeMenu()"
+            >
+              <span class="item-icon">👤</span>
+              <span>Thông tin tài khoản</span>
+            </a>
+
+            <button
+              type="button"
+              class="popover-item logout"
+              role="menuitem"
+              (click)="logout()"
+            >
+              <span class="item-icon">🚪</span>
+              <span>Log Out</span>
+            </button>
+          </div>
+        </div>
+
+        <ng-template #guestActions>
+          <a routerLink="/login" class="nav-link">Đăng nhập</a>
+        </ng-template>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shop-container shop-main">
+    <router-outlet></router-outlet>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-container">E-Commerce Storefront</div>
+  </footer>
+</div>

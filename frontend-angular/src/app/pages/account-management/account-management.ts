@@ -25,6 +25,8 @@ import {
 
 type AccountTab = 'profile' | 'password';
 
+const EDITABLE_PROFILE_CONTROLS = ['fullName', 'email', 'phone', 'address', 'avatarUrl'] as const;
+
 function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
   const newPassword = group.get('newPassword')?.value;
   const confirmPassword = group.get('confirmPassword')?.value;
@@ -49,11 +51,18 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
   loading = false;
   savingProfile = false;
   savingPassword = false;
+  isEditing = false;
   errorMsg = '';
   successMsg = '';
 
   selectedAvatar: File | null = null;
   avatarPreview: string | null = null;
+
+  showPasswords = {
+    current: false,
+    newPassword: false,
+    confirm: false,
+  };
 
   private readonly isBrowser: boolean;
   private readonly destroy$ = new Subject<void>();
@@ -74,11 +83,11 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
     this.profileForm = this.fb.group({
       username: [{ value: '', disabled: true }],
       role: [{ value: '', disabled: true }],
-      fullName: ['', [Validators.required, Validators.minLength(2)]],
-      email: ['', [Validators.email]],
-      phone: [''],
-      address: [''],
-      avatarUrl: [''],
+      fullName: [{ value: '', disabled: true }, [Validators.required, Validators.minLength(2)]],
+      email: [{ value: '', disabled: true }, [Validators.email]],
+      phone: [{ value: '', disabled: true }],
+      address: [{ value: '', disabled: true }],
+      avatarUrl: [{ value: '', disabled: true }],
     });
 
     this.passwordForm = this.fb.group(
@@ -117,7 +126,60 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  private setProfileEditable(editable: boolean): void {
+    this.isEditing = editable;
+    for (const controlName of EDITABLE_PROFILE_CONTROLS) {
+      const control = this.profileForm.get(controlName);
+      if (!control) continue;
+      if (editable) {
+        control.enable({ emitEvent: false });
+      } else {
+        control.disable({ emitEvent: false });
+      }
+    }
+    this.cdr.detectChanges();
+  }
+
+  private patchProfileForm(data: UserProfile): void {
+    const roleText =
+      data.role ||
+      (Array.isArray(data.roles) ? data.roles.join(', ') : '') ||
+      'USER';
+
+    this.profileForm.patchValue({
+      username: data.username ?? '',
+      role: roleText,
+      fullName: data.fullName ?? '',
+      email: data.email ?? '',
+      phone: data.phone ?? '',
+      address: data.address ?? '',
+      avatarUrl: data.avatarUrl ?? '',
+    });
+
+    this.avatarPreview = data.avatarUrl ?? null;
+  }
+
+  startEdit(): void {
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.setProfileEditable(true);
+  }
+
+  cancelEdit(): void {
+    this.errorMsg = '';
+    this.selectedAvatar = null;
+    if (this.profile) {
+      this.patchProfileForm(this.profile);
+    }
+    this.profileForm.markAsPristine();
+    this.profileForm.markAsUntouched();
+    this.setProfileEditable(false);
+  }
+
   switchTab(tab: AccountTab): void {
+    if (this.isEditing && tab !== 'profile') {
+      this.cancelEdit();
+    }
     this.activeTab = tab;
     this.errorMsg = '';
     this.successMsg = '';
@@ -178,23 +240,9 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
         next: (res) => {
           const data = this.extractProfile(res);
           this.profile = data;
-
-          const roleText =
-            data.role ||
-            (Array.isArray(data.roles) ? data.roles.join(', ') : '') ||
-            'USER';
-
-          this.profileForm.patchValue({
-            username: data.username ?? '',
-            role: roleText,
-            fullName: data.fullName ?? '',
-            email: data.email ?? '',
-            phone: data.phone ?? '',
-            address: data.address ?? '',
-            avatarUrl: data.avatarUrl ?? '',
-          });
-
-          this.avatarPreview = data.avatarUrl ?? null;
+          this.selectedAvatar = null;
+          this.patchProfileForm(data);
+          this.setProfileEditable(false);
         },
         error: (err) => {
           this.errorMsg =
@@ -206,6 +254,8 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
   }
 
   onAvatarSelected(event: Event): void {
+    if (!this.isEditing) return;
+
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -221,7 +271,7 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
   }
 
   saveProfile(): void {
-    if (!this.isBrowser || this.savingProfile) return;
+    if (!this.isBrowser || !this.isEditing || this.savingProfile) return;
 
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
@@ -265,11 +315,23 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           const updated = this.extractProfile(res);
-          this.profile = { ...this.profile, ...updated };
-          this.selectedAvatar = null;
           const nextAvatar = updated.avatarUrl ?? basePayload.avatarUrl ?? null;
-          this.avatarPreview = nextAvatar;
-          this.profileForm.patchValue({ avatarUrl: nextAvatar ?? '' });
+          const mergedProfile: UserProfile = {
+            ...this.profile,
+            ...updated,
+            fullName: updated.fullName ?? basePayload.fullName,
+            email: updated.email ?? basePayload.email,
+            phone: updated.phone ?? basePayload.phone,
+            address: updated.address ?? basePayload.address,
+            avatarUrl: nextAvatar ?? undefined,
+          };
+
+          this.profile = mergedProfile;
+          this.selectedAvatar = null;
+          this.patchProfileForm(mergedProfile);
+          this.profileForm.markAsPristine();
+          this.profileForm.markAsUntouched();
+          this.setProfileEditable(false);
           this.showSuccess('Cập nhật thông tin tài khoản thành công!');
         },
         error: (err) => {
@@ -316,12 +378,6 @@ export class AccountManagementComponent implements OnInit, OnDestroy {
         },
       });
   }
-
-  showPasswords = {
-    current: false,
-    newPassword: false,
-    confirm: false,
-  };
 
   togglePasswordVisibility(field: 'current' | 'newPassword' | 'confirm'): void {
     this.showPasswords[field] = !this.showPasswords[field];

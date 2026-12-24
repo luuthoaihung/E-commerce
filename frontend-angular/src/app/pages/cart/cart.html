@@ -1,0 +1,57 @@
+<div class="cart-page">
+  <h2>Giỏ hàng</h2>
+
+  <ng-container *ngIf="cartService.items$ | async as items">
+    <div class="empty" *ngIf="items.length === 0">
+      Giỏ hàng đang trống. <a routerLink="/">Tiếp tục mua sắm</a>
+    </div>
+
+    <div class="cart-list" *ngIf="items.length > 0">
+      <div class="cart-row" *ngFor="let item of items">
+        <img *ngIf="item.imageUrl" [src]="item.imageUrl" [alt]="item.name" class="thumb" />
+        <div *ngIf="!item.imageUrl" class="thumb thumb-placeholder">No Img</div>
+
+        <div class="info">
+          <div class="name">{{ item.name }}</div>
+          <div class="price">{{ item.price | number: '1.0-0' }} đ</div>
+        </div>
+
+        <div class="qty-controls">
+          <button
+            type="button"
+            (click)="cartService.updateQuantity(item.productId, item.quantity - 1)"
+          >
+            -
+          </button>
+          <span>{{ item.quantity }}</span>
+          <button
+            type="button"
+            (click)="cartService.updateQuantity(item.productId, item.quantity + 1)"
+          >
+            +
+          </button>
+        </div>
+
+        <div class="line-total">{{ item.price * item.quantity | number: '1.0-0' }} đ</div>
+
+        <button
+          type="button"
+          class="btn-remove"
+          (click)="cartService.removeItem(item.productId)"
+        >
+          Xóa
+        </button>
+      </div>
+
+      <div class="cart-summary">
+        <div>
+          Tạm tính:
+          <strong>{{ (cartService.subtotal$ | async) | number: '1.0-0' }} đ</strong>
+        </div>
+        <button type="button" class="btn-clear" (click)="cartService.clear()">
+          Xóa giỏ hàng
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</div>

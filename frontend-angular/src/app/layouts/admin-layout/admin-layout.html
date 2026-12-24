@@ -39,13 +39,27 @@
         </button>
         <h3>HỆ THỐNG QUẢN LÝ BÁN HÀNG</h3>
       </div>
-      
+
       <!-- Bên phải: Icon Avatar & Dropdown Menu -->
       <div class="topbar-right">
         <div class="user-profile-container">
           <button class="avatar-btn" (click)="toggleDropdown($event)">
             <div class="avatar-circle">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+              <img
+                *ngIf="avatarUrl && !avatarLoadFailed"
+                [src]="avatarUrl"
+                [alt]="userName"
+                class="avatar-img"
+                (error)="onAvatarError()"
+              />
+              <svg
+                *ngIf="!avatarUrl || avatarLoadFailed"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                width="20"
+                height="20"
+              >
                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
               </svg>
             </div>
@@ -60,11 +74,8 @@
 
             <div class="dropdown-divider"></div>
 
-            <a routerLink="/profile" class="dropdown-item" (click)="isDropdownOpen = false">
+            <a routerLink="/account" class="dropdown-item" (click)="isDropdownOpen = false">
               <span class="dropdown-icon">👤</span> Thông tin tài khoản
-            </a>
-            <a routerLink="/notifications" class="dropdown-item" (click)="isDropdownOpen = false">
-              <span class="dropdown-icon">📋</span> Đăng ký nhận tin
             </a>
 
             <div class="dropdown-divider"></div>

@@ -1,0 +1,43 @@
+<div class="shop-home">
+  <div class="toast" *ngIf="toastMsg">{{ toastMsg }}</div>
+  <div class="alert-error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <div class="category-bar">
+    <button
+      type="button"
+      class="cat-btn"
+      *ngFor="let cat of categories"
+      [class.active]="selectedCategory === cat"
+      (click)="selectCategory(cat)"
+    >
+      {{ cat }}
+    </button>
+  </div>
+
+  <div class="loading" *ngIf="loading">Đang tải sản phẩm...</div>
+
+  <div class="product-grid" *ngIf="!loading">
+    <article class="product-card" *ngFor="let p of filteredProducts">
+      <div class="thumb">
+        <img *ngIf="p.imageUrl" [src]="p.imageUrl" [alt]="p.name" />
+        <div *ngIf="!p.imageUrl" class="thumb-placeholder">No Image</div>
+      </div>
+      <div class="card-body">
+        <span class="cat-tag" *ngIf="p.categoryName">{{ p.categoryName }}</span>
+        <h3 class="title">{{ p.name }}</h3>
+        <p class="desc" *ngIf="p.description">{{ p.description }}</p>
+        <div class="card-footer">
+          <strong class="price">{{ p.price | number: '1.0-0' }} đ</strong>
+          <button
+            type="button"
+            class="btn-add"
+            [disabled]="p.stock === 0"
+            (click)="addToCart(p)"
+          >
+            {{ p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ' }}
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
